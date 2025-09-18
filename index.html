@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Feixe 5G - Propagação Realística</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(to bottom right, #1e293b, #0f172a);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            background: linear-gradient(to bottom right, #334155, #1e293b);
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+
+        .header {
+            text-align: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .header p {
+            color: #cbd5e1;
+            font-size: 16px;
+        }
+
+        .controls {
+            padding: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        button {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        .play-btn {
+            background-color: #2563eb;
+            color: white;
+        }
+
+        .play-btn:hover {
+            background-color: #1d4ed8;
+        }
+
+        .reset-btn {
+            background-color: #475569;
+            color: white;
+        }
+
+        .reset-btn:hover {
+            background-color: #374151;
+        }
+
+        .directional-btn {
+            background-color: #3b82f6;
+            color: white;
+        }
+
+        .mimo-btn {
+            background-color: #7c3aed;
+            color: white;
+        }
+
+        .toggle-btn {
+            background-color: #ef4444;
+            color: white;
+        }
+
+        .toggle-btn.active {
+            background-color: #22c55e;
+        }
+
+        .simulation-area {
+            position: relative;
+            height: 400px;
+            background-color: #1e293b;
+            overflow: hidden;
+            margin: 20px;
+            border-radius: 8px;
+        }
+
+        /* Estilos da antena */
+        .antenna {
+            position: absolute;
+            left: 100px;
+            top: 140px;
+            width: 60px;
+            height: 120px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .antenna-housing {
+            width: 60px;
+            height: 120px;
+            background: linear-gradient(to bottom, #2d3748, #1a202c);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #4a5568;
+        }
+
+        .antenna-housing::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 10px;
+            background: linear-gradient(to bottom, #4b5563, transparent);
+            border-radius: 8px 8px 0 0;
+        }
+
+        .antenna-panel {
+            width: 50px;
+            height: 100px;
+            background: linear-gradient(to bottom, #3b82f6, #2563eb);
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-around;
+            padding: 8px 0;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.3);
+            border: 1px solid #93c5fd;
+        }
+
+        .antenna-element {
+            width: 42px;
+            height: 5px;
+            background: linear-gradient(to right, #e5e7eb, #d1d5db, #e5e7eb);
+            border-radius: 2px;
+            box-shadow: 0 0 3px rgba(255, 255, 255, 0.3);
+        }
+
+        .antenna-connector {
+            width: 20px;
+            height: 10px;
+            background: #4b5563;
+            border-radius: 0 0 4px 4px;
+            margin-top: -2px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Estilo para antena MIMO */
+        .mimo-antenna {
+            width: 80px;
+            height: 120px;
+            flex-direction: row;
+            justify-content: space-around;
+        }
+
+        .mimo-housing {
+            width: 80px;
+            height: 120px;
+            background: linear-gradient(to bottom, #2d3748, #1a202c);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #4a5568;
+        }
+
+        .mimo-panel {
+            width: 70px;
+            height: 100px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(6, 1fr);
+            gap: 3px;
+            padding: 5px;
+            background: linear-gradient(to bottom, #7c3aed, #5b21b6);
+            border-radius: 6px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.3);
+            border: 1px solid #a78bfa;
+        }
+
+        .mimo-element {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom right, #a78bfa, #8b5cf6);
+            border-radius: 1px;
+            box-shadow: 0 0 2px rgba(255, 255, 255, 0.2);
+        }
+
+        .receiver {
+            position: absolute;
+            left: 484px;
+            top: 184px;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .signal-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background-color: rgba(30, 41, 59, 0.8);
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .signal-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .info-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 20px;
+            background-color: rgba(30, 41, 59, 0.8);
+        }
+
+        .info-section h3 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #e2e8f0;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            color: #cbd5e1;
+        }
+
+        .info-list {
+            list-style-type: none;
+        }
+
+        .info-list li {
+            margin-bottom: 10px;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            color: #cbd5e1;
+        }
+
+        .info-list li::before {
+            content: "•";
+            color: #10b981;
+            font-size: 20px;
+            line-height: 20px;
+        }
+
+        .mimo-list li::before {
+            color: #8b5cf6;
+        }
+
+        .obstacle {
+            position: absolute;
+            left: 280px;
+            top: 160px;
+            width: 40px;
+            height: 80px;
+            background-color: #4b5563;
+            border-radius: 4px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 12px;
+            z-index: 5;
+        }
+
+        .reflector {
+            position: absolute;
+            background: linear-gradient(to bottom, #60a5fa, #3b82f6);
+            border: 2px solid #93c5fd;
+            border-radius: 4px;
+            z-index: 5;
+        }
+
+        .reflector-label {
+            position: absolute;
+            color: white;
+            font-size: 10px;
+            transform: rotate(90deg);
+            white-space: nowrap;
+        }
+
+        .stats {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background-color: rgba(30, 41, 59, 0.8);
+            padding: 10px;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+        }
+
+        .stats div {
+            margin-bottom: 5px;
+        }
+
+        .tooltip {
+            position: absolute;
+            background-color: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 100;
+        }
+
+        .explanation {
+            padding: 15px;
+            background-color: rgba(59, 130, 246, 0.1);
+            border-radius: 8px;
+            margin: 10px 20px;
+            font-size: 14px;
+            color: #93c5fd;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .wave-explanation {
+            padding: 15px;
+            background-color: rgba(139, 92, 246, 0.1);
+            border-radius: 8px;
+            margin: 10px 20px;
+            font-size: 14px;
+            color: #a78bfa;
+            border-left: 4px solid #8b5cf6;
+        }
+
+        @media (max-width: 768px) {
+            .info-panel {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            button {
+                width: 100%;
+                max-width: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><span class="icon">📡</span> Simulação 5G: Propagação de Ondas</h1>
+            <p id="mode-description">Comportamento realístico de ondas de rádio</p>
+        </div>
+
+        <div class="controls">
+            <button id="play-btn" class="play-btn">
+                <span class="icon">▶</span> Iniciar
+            </button>
+            <button id="reset-btn" class="reset-btn">
+                <span class="icon">↺</span> Resetar
+            </button>
+            
+            <div class="control-group">
+                <span>Modo Antena:</span>
+                <button id="directional-btn" class="directional-btn">Direcional</button>
+                <button id="mimo-btn" class="mimo-btn">Massive MIMO</button>
+            </div>
+            
+            <div class="control-group">
+                <span>Ângulo do Feixe:</span>
+                <input type="range" id="angle-slider" min="5" max="60" value="30">
+                <span id="angle-value">30°</span>
+            </div>
+            
+            <div class="control-group">
+                <span>Obstáculo:</span>
+                <button id="obstacle-btn" class="toggle-btn">Remover</button>
+            </div>
+
+            <div class="control-group">
+                <span>Mostrar Difração:</span>
+                <button id="diffraction-btn" class="toggle-btn">Desativado</button>
+            </div>
+        </div>
+
+        <div class="explanation">
+            <strong>Explicação:</strong> As ondas de rádio se propagam em linha reta, mas quando encontram obstáculos, 
+            sofrem <strong>difração</strong> - espalham-se e "contornam" os obstáculos, preenchendo parcialmente a área de sombra.
+        </div>
+
+        <div class="simulation-area" id="simulation-area">
+            <!-- Antena -->
+            <div class="antenna" id="antenna">
+                <div class="antenna-housing">
+                    <div class="antenna-panel">
+                        <div class="antenna-element"></div>
+                        <div class="antenna-element"></div>
+                        <div class="antenna-element"></div>
+                        <div class="antenna-element"></div>
+                        <div class="antenna-element"></div>
+                    </div>
+                </div>
+                <div class="antenna-connector"></div>
+            </div>
+            
+            <!-- Receptor -->
+            <div class="receiver">
+                <span class="icon" id="receiver-icon">📱</span>
+            </div>
+            
+            <!-- Obstáculo -->
+            <div class="obstacle" id="obstacle">
+                Prédio
+            </div>
+            
+            <!-- Refletores reposicionados estrategicamente -->
+            <div class="reflector" style="left: 180px; top: 60px; width: 100px; height: 10px;">
+                <div class="reflector-label" style="top: 20px; left: 30px;">Refletor de Teto</div>
+            </div>
+            <div class="reflector" style="left: 180px; top: 280px; width: 100px; height: 10px;">
+                <div class="reflector-label" style="top: 20px; left: 20px;">Refletor de Chão</div>
+            </div>
+            <div class="reflector" style="left: 420px; top: 60px; width: 100px; height: 10px;">
+                <div class="reflector-label" style="top: 20px; left: 30px;">Refletor de Teto</div>
+            </div>
+            <div class="reflector" style="left: 420px; top: 280px; width: 100px; height: 10px;">
+                <div class="reflector-label" style="top: 20px; left: 20px;">Refletor de Chão</div>
+            </div>
+            
+            <!-- SVG para desenhar as linhas -->
+            <svg id="beam-svg" width="100%" height="100%" style="position: absolute; top: 0; left: 0; pointer-events: none;"></svg>
+            
+            <!-- Status do sinal -->
+            <div class="signal-status">
+                <div class="signal-dot" id="signal-dot"></div>
+                <span id="signal-text">Parado</span>
+            </div>
+            
+            <!-- Estatísticas -->
+            <div class="stats">
+                <div>Distância: 40 m</div>
+                <div id="beam-width">Largura do Feixe no RX: 21 m</div>
+                <div id="diffraction-status">Difração: Desativada</div>
+            </div>
+        </div>
+
+        <div class="wave-explanation">
+            <strong>Fenômenos de Propagação:</strong>
+            <ul>
+                <li><strong>Linha de Visada (LOS):</strong> Propagação direta em linha reta</li>
+                <li><strong>Reflexão:</strong> Ondas quicando em superfícies</li>
+                <li><strong>Difração:</strong> Ondas contornando obstáculos (ativável no simulador)</li>
+                <li><strong>Espalhamento:</strong> Dispersão da energia em múltiplas direções</li>
+            </ul>
+        </div>
+
+        <div class="info-panel">
+            <div class="info-section">
+                <h3 id="characteristics-title">Características do Feixe</h3>
+                <div class="info-item">
+                    <span>Tipo:</span>
+                    <span id="antenna-type">Direcional</span>
+                </div>
+                <div class="info-item">
+                    <span>Ângulo:</span>
+                    <span id="angle-display">30°</span>
+                </div>
+                <div class="info-item">
+                    <span>Frequência:</span>
+                    <span>3.5 GHz (banda 5G)</span>
+                </div>
+                <div class="info-item">
+                    <span>Linha de Visada:</span>
+                    <span id="los-status">Livre</span>
+                </div>
+                <div class="info-item">
+                    <span>Força do Sinal:</span>
+                    <span id="signal-strength">100%</span>
+                </div>
+            </div>
+            
+            <div class="info-section">
+                <h3 id="advantages-title">Fenômenos de Propagação</h3>
+                <ul class="info-list" id="advantages-list">
+                    <li>Ondas de rádio propagam-se em linha reta no espaço livre</li>
+                    <li>Obstáculos causam sombra de rádio (área com sinal fraco)</li>
+                    <li>A difração permite que as ondes contornem obstáculos</li>
+                    <li>Frequências mais altas (5G) têm menor capacidade de difração</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        // Estado da aplicação
+        const state = {
+            isPlaying: false,
+            currentTime: 0,
+            beamAngle: 30,
+            hasObstacle: true,
+            antennaMode: 'directional',
+            showDiffraction: false,
+            animationFrame: null
+        };
+
+        // Elementos DOM
+        const playBtn = document.getElementById('play-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const directionalBtn = document.getElementById('directional-btn');
+        const mimoBtn = document.getElementById('mimo-btn');
+        const obstacleBtn = document.getElementById('obstacle-btn');
+        const diffractionBtn = document.getElementById('diffraction-btn');
+        const angleSlider = document.getElementById('angle-slider');
+        const angleValue = document.getElementById('angle-value');
+        const simulationArea = document.getElementById('simulation-area');
+        const beamSvg = document.getElementById('beam-svg');
+        const antenna = document.getElementById('antenna');
+        const obstacle = document.getElementById('obstacle');
+        const receiverIcon = document.getElementById('receiver-icon');
+        const signalDot = document.getElementById('signal-dot');
+        const signalText = document.getElementById('signal-text');
+        const modeDescription = document.getElementById('mode-description');
+        const beamWidth = document.getElementById('beam-width');
+        const diffractionStatus = document.getElementById('diffraction-status');
+        const antennaType = document.getElementById('antenna-type');
+        const angleDisplay = document.getElementById('angle-display');
+        const losStatus = document.getElementById('los-status');
+        const signalStrength = document.getElementById('signal-strength');
+        const characteristicsTitle = document.getElementById('characteristics-title');
+        const advantagesTitle = document.getElementById('advantages-title');
+        const advantagesList = document.getElementById('advantages-list');
+        const tooltip = document.getElementById('tooltip');
+
+        // Coordenadas dos elementos
+        const antennaX = 120;
+        const antennaY = 200;
+        const receiverX = 500;
+        const receiverY = 200;
+        const obstacleX = 300;
+        const obstacleY = 160;
+        const obstacleWidth = 40;
+        const obstacleHeight = 80;
+
+        // Refletores reposicionados estrategicamente
+        const reflectors = [
+            { x: 180, y: 60, width: 100, height: 10 },   // Refletor de teto esquerdo
+            { x: 180, y: 280, width: 100, height: 10 },  // Refletor de chão esquerdo
+            { x: 420, y: 60, width: 100, height: 10 },   // Refletor de teto direito
+            { x: 420, y: 280, width: 100, height: 10 }   // Refletor de chão direito
+        ];
+
+        // Inicialização
+        function init() {
+            updateUI();
+            updateAntennaAppearance();
+            drawBeams();
+            
+            // Event listeners
+            playBtn.addEventListener('click', togglePlay);
+            resetBtn.addEventListener('click', reset);
+            directionalBtn.addEventListener('click', () => setAntennaMode('directional'));
+            mimoBtn.addEventListener('click', () => setAntennaMode('mimo'));
+            obstacleBtn.addEventListener('click', toggleObstacle);
+            diffractionBtn.addEventListener('click', toggleDiffraction);
+            angleSlider.addEventListener('input', updateBeamAngle);
+            
+            // Tooltip para elementos interativos
+            setupTooltips();
+        }
+
+        // Atualizar a aparência da antena baseada no modo
+        function updateAntennaAppearance() {
+            if (state.antennaMode === 'directional') {
+                // Modo direcional - painel com elementos horizontais
+                antenna.innerHTML = `
+                    <div class="antenna-housing">
+                        <div class="antenna-panel">
+                            <div class="antenna-element"></div>
+                            <div class="antenna-element"></div>
+                            <div class="antenna-element"></div>
+                            <div class="antenna-element"></div>
+                            <div class="antenna-element"></div>
+                        </div>
+                    </div>
+                    <div class="antenna-connector"></div>
+                `;
+            } else {
+                // Modo MIMO - array de pequenos elementos
+                antenna.innerHTML = `
+                    <div class="mimo-housing">
+                        <div class="mimo-panel" id="mimo-panel"></div>
+                    </div>
+                    <div class="antenna-connector"></div>
+                `;
+                
+                // Adicionar elementos MIMO (24 elementos em grid 4x6)
+                const mimoPanel = document.getElementById('mimo-panel');
+                if (mimoPanel) {
+                    for (let i = 0; i < 24; i++) {
+                        const element = document.createElement('div');
+                        element.className = 'mimo-element';
+                        mimoPanel.appendChild(element);
+                    }
+                }
+            }
+        }
+
+        // Alternar entre reproduzir e pausar
+        function togglePlay() {
+            state.isPlaying = !state.isPlaying;
+            if (state.isPlaying) {
+                playBtn.innerHTML = '<span class="icon">⏸</span> Pausar';
+                animate();
+            } else {
+                playBtn.innerHTML = '<span class="icon">▶</span> Iniciar';
+                cancelAnimationFrame(state.animationFrame);
+            }
+            updateUI();
+        }
+
+        // Reiniciar a simulação
+        function reset() {
+            state.isPlaying = false;
+            state.currentTime = 0;
+            cancelAnimationFrame(state.animationFrame);
+            playBtn.innerHTML = '<span class="icon">▶</span> Iniciar';
+            updateUI();
+            drawBeams();
+        }
+
+        // Definir o modo da antena
+        function setAntennaMode(mode) {
+            state.antennaMode = mode;
+            updateAntennaAppearance();
+            updateUI();
+            drawBeams();
+        }
+
+        // Alternar obstáculo
+        function toggleObstacle() {
+            state.hasObstacle = !state.hasObstacle;
+            if (state.hasObstacle) {
+                obstacleBtn.textContent = 'Remover';
+                obstacle.style.display = 'flex';
+            } else {
+                obstacleBtn.textContent = 'Adicionar';
+                obstacle.style.display = 'none';
+            }
+            updateUI();
+            drawBeams();
+        }
+
+        // Alternar difração
+        function toggleDiffraction() {
+            state.showDiffraction = !state.showDiffraction;
+            if (state.showDiffraction) {
+                diffractionBtn.textContent = 'Ativado';
+                diffractionBtn.style.backgroundColor = '#22c55e';
+                diffractionStatus.textContent = 'Difração: Ativada';
+            } else {
+                diffractionBtn.textContent = 'Desativado';
+                diffractionBtn.style.backgroundColor = '#ef4444';
+                diffractionStatus.textContent = 'Difração: Desativada';
+            }
+            drawBeams();
+        }
+
+        // Atualizar ângulo do feixe
+        function updateBeamAngle() {
+            state.beamAngle = parseInt(angleSlider.value);
+            angleValue.textContent = state.beamAngle + '°';
+            updateUI();
+            drawBeams();
+        }
+
+        // Animação
+        function animate() {
+            state.currentTime += 0.02;
+            if (state.currentTime >= 1) state.currentTime = 0;
+            
+            drawBeams();
+            
+            if (state.isPlaying) {
+                state.animationFrame = requestAnimationFrame(animate);
+            }
+        }
+
+        // Desenhar feixes e ondas
+        function drawBeams() {
+            // Limpar SVG
+            beamSvg.innerHTML = '';
+            
+            // Calcular distância
+            const distance = Math.sqrt(Math.pow(receiverX - antennaX, 2) + Math.pow(receiverY - antennaY, 2));
+            
+            // Verificar se o caminho direto está bloqueado
+            const directPathBlocked = state.hasObstacle && lineIntersectsRectangle(
+                [antennaX, antennaY], 
+                [receiverX, receiverY], 
+                obstacleX, obstacleY, obstacleWidth, obstacleHeight
+            );
+            
+            // Desenhar feixe direcional ou MIMO
+            if (state.antennaMode === 'directional') {
+                // Feixe direcional
+                const angleRad = (state.beamAngle * Math.PI) / 180;
+                const beamWidthAtReceiver = 2 * distance * Math.tan(angleRad / 2);
+                
+                // Atualizar largura do feixe
+                beamWidth.textContent = `Largura do Feixe no RX: ${Math.round(beamWidthAtReceiver * 0.1)} m`;
+                
+                // Desenhar área do feixe
+                const beamPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                beamPath.setAttribute('d', 
+                    `M ${antennaX} ${antennaY} 
+                     L ${antennaX + distance * Math.cos(-angleRad/2)} ${antennaY + distance * Math.sin(-angleRad/2)}
+                     A ${distance} ${distance} 0 0 1 ${antennaX + distance * Math.cos(angleRad/2)} ${antennaY + distance * Math.sin(angleRad/2)}
+                     Z`
+                );
+                beamPath.setAttribute('fill', directPathBlocked ? 'rgba(239, 68, 68, 0.1)' : 'rgba(59, 130, 246, 0.2)');
+                beamPath.setAttribute('stroke', directPathBlocked ? 'rgb(239, 68, 68)' : 'rgb(59, 130, 246)');
+                beamPath.setAttribute('stroke-width', '1');
+                beamPath.setAttribute('opacity', state.isPlaying ? (directPathBlocked ? 0.4 : 0.6) : 0.3);
+                beamSvg.appendChild(beamPath);
+                
+                // Desenhar linha de visada
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', antennaX);
+                line.setAttribute('y1', antennaY);
+                line.setAttribute('x2', receiverX);
+                line.setAttribute('y2', receiverY);
+                line.setAttribute('stroke', directPathBlocked ? 'red' : 'green');
+                line.setAttribute('stroke-width', '2');
+                line.setAttribute('stroke-dasharray', directPathBlocked ? '5,5' : 'none');
+                line.setAttribute('opacity', '0.8');
+                beamSvg.appendChild(line);
+                
+                // Desenhar ondas de propagação
+                if (state.isPlaying) {
+                    for (let i = 0; i < 5; i++) {
+                        const waveProgress = (state.currentTime + i * 0.2) % 1;
+                        if (waveProgress > 0.1) {
+                            const waveX = antennaX + (receiverX - antennaX) * waveProgress;
+                            const waveY = antennaY + (receiverY - antennaY) * waveProgress;
+                            const waveRadius = 10 + waveProgress * 20;
+                            
+                            const wave = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                            wave.setAttribute('cx', waveX);
+                            wave.setAttribute('cy', waveY);
+                            wave.setAttribute('r', waveRadius);
+                            wave.setAttribute('fill', 'none');
+                            wave.setAttribute('stroke', directPathBlocked ? 'rgba(239, 68, 68, 0.6)' : 'rgba(59, 130, 246, 0.8)');
+                            wave.setAttribute('stroke-width', '2');
+                            wave.setAttribute('opacity', (1 - waveProgress) * (directPathBlocked ? 0.3 : 0.8));
+                            beamSvg.appendChild(wave);
+                        }
+                    }
+                }
+                
+                // Desenhar efeito de difração se ativado
+                if (state.showDiffraction && state.hasObstacle && directPathBlocked) {
+                    drawDiffractionEffects();
+                }
+            } else {
+                // Modo MIMO - desenhar múltiplos caminhos
+                drawMIMOPaths();
+            }
+        }
+
+        // Desenhar efeitos de difração
+        function drawDiffractionEffects() {
+            // Pontos de difração (bordas do obstáculo)
+            const diffractionPoints = [
+                [obstacleX, obstacleY], // Topo esquerdo
+                [obstacleX + obstacleWidth, obstacleY], // Topo direito
+                [obstacleX, obstacleY + obstacleHeight], // Base esquerda
+                [obstacleX + obstacleWidth, obstacleY + obstacleHeight] // Base direita
+            ];
+            
+            // Desenhar linhas de difração
+            diffractionPoints.forEach(point => {
+                const [px, py] = point;
+                
+                // Linha da antena ao ponto de difração
+                const line1 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line1.setAttribute('x1', antennaX);
+                line1.setAttribute('y1', antennaY);
+                line1.setAttribute('x2', px);
+                line1.setAttribute('y2', py);
+                line1.setAttribute('stroke', 'rgba(168, 85, 247, 0.6)');
+                line1.setAttribute('stroke-width', '1.5');
+                line1.setAttribute('stroke-dasharray', '3,3');
+                beamSvg.appendChild(line1);
+                
+                // Linha do ponto de difração ao receptor (com espalhamento)
+                const line2 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line2.setAttribute('x1', px);
+                line2.setAttribute('y1', py);
+                line2.setAttribute('x2', receiverX);
+                line2.setAttribute('y2', receiverY);
+                line2.setAttribute('stroke', 'rgba(168, 85, 247, 0.6)');
+                line2.setAttribute('stroke-width', '1.5');
+                line2.setAttribute('stroke-dasharray', '3,3');
+                beamSvg.appendChild(line2);
+                
+                // Desenhar área de espalhamento (cone de difração)
+                const angle = Math.atan2(receiverY - py, receiverX - px);
+                const spreadAngle = Math.PI / 6; // 30 graus de espalhamento
+                const spreadDistance = Math.sqrt(Math.pow(receiverX - px, 2) + Math.pow(receiverY - py, 2));
+                
+                const diffractionCone = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                diffractionCone.setAttribute('d', 
+                    `M ${px} ${py} 
+                     L ${px + spreadDistance * Math.cos(angle - spreadAngle/2)} ${py + spreadDistance * Math.sin(angle - spreadAngle/2)}
+                     A ${spreadDistance} ${spreadDistance} 0 0 1 ${px + spreadDistance * Math.cos(angle + spreadAngle/2)} ${py + spreadDistance * Math.sin(angle + spreadAngle/2)}
+                     Z`
+                );
+                diffractionCone.setAttribute('fill', 'rgba(168, 85, 247, 0.1)');
+                diffractionCone.setAttribute('stroke', 'rgba(168, 85, 247, 0.3)');
+                diffractionCone.setAttribute('stroke-width', '1');
+                beamSvg.appendChild(diffractionCone);
+            });
+        }
+
+        // Desenhar caminhos MIMO
+        function drawMIMOPaths() {
+            // Desenhar caminho direto (se não bloqueado)
+            const directPathBlocked = state.hasObstacle && lineIntersectsRectangle(
+                [antennaX, antennaY], 
+                [receiverX, receiverY], 
+                obstacleX, obstacleY, obstacleWidth, obstacleHeight
+            );
+            
+            if (!directPathBlocked) {
+                const directLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                directLine.setAttribute('x1', antennaX);
+                directLine.setAttribute('y1', antennaY);
+                directLine.setAttribute('x2', receiverX);
+                directLine.setAttribute('y2', receiverY);
+                directLine.setAttribute('stroke', 'green');
+                directLine.setAttribute('stroke-width', '2');
+                directLine.setAttribute('opacity', '0.6');
+                beamSvg.appendChild(directLine);
+            }
+            
+            // Desenhar caminhos com reflexão
+            let activeReflectors = 0;
+            
+            reflectors.forEach(reflector => {
+                const reflectionPoint = calculateReflectionPoint(
+                    [antennaX, antennaY], 
+                    [receiverX, receiverY], 
+                    reflector
+                );
+                
+                // Verificar se o caminho refletido não está bloqueado
+                const path1Blocked = state.hasObstacle && lineIntersectsRectangle(
+                    [antennaX, antennaY], 
+                    reflectionPoint, 
+                    obstacleX, obstacleY, obstacleWidth, obstacleHeight
+                );
+                
+                const path2Blocked = state.hasObstacle && lineIntersectsRectangle(
+                    reflectionPoint,
+                    [receiverX, receiverY], 
+                    obstacleX, obstacleY, obstacleWidth, obstacleHeight
+                );
+                
+                // Verificar se o refletor está em uma posição útil (não na linha direta)
+                const isUsefulReflector = !isReflectorInDirectPath(reflector, [antennaX, antennaY], [receiverX, receiverY]);
+                
+                if (!path1Blocked && !path2Blocked && isUsefulReflector) {
+                    activeReflectors++;
+                    
+                    // Desenhar linha da antena para o refletor
+                    const line1 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    line1.setAttribute('x1', antennaX);
+                    line1.setAttribute('y1', antennaY);
+                    line1.setAttribute('x2', reflectionPoint[0]);
+                    line1.setAttribute('y2', reflectionPoint[1]);
+                    line1.setAttribute('stroke', 'purple');
+                    line1.setAttribute('stroke-width', '2');
+                    line1.setAttribute('opacity', '0.8');
+                    beamSvg.appendChild(line1);
+                    
+                    // Desenhar linha do refletor para o receptor
+                    const line2 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    line2.setAttribute('x1', reflectionPoint[0]);
+                    line2.setAttribute('y1', reflectionPoint[1]);
+                    line2.setAttribute('x2', receiverX);
+                    line2.setAttribute('y2', receiverY);
+                    line2.setAttribute('stroke', 'purple');
+                    line2.setAttribute('stroke-width', '2');
+                    line2.setAttribute('stroke-dasharray', '2,2');
+                    line2.setAttribute('opacity', '0.8');
+                    beamSvg.appendChild(line2);
+                    
+                    // Desenhar ponto de reflexão
+                    const point = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    point.setAttribute('cx', reflectionPoint[0]);
+                    point.setAttribute('cy', reflectionPoint[1]);
+                    point.setAttribute('r', '4');
+                    point.setAttribute('fill', 'purple');
+                    point.setAttribute('opacity', '0.8');
+                    beamSvg.appendChild(point);
+                }
+            });
+            
+            // Atualizar estatísticas com número de refletores ativos
+            if (state.isPlaying && activeReflectors > 0) {
+                signalText.textContent = `MIMO (${activeReflectors} caminhos)`;
+            }
+        }
+
+        // Verificar se um refletor está na linha direta (não é útil)
+        function isReflectorInDirectPath(reflector, lineStart, lineEnd) {
+            const [x1, y1] = lineStart;
+            const [x2, y2] = lineEnd;
+            const { x: rx, y: ry, width: rw, height: rh } = reflector;
+            
+            // Verificar se o refletor está muito próximo da linha direta
+            const lineLength = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+            const t = ((rx - x1) * (x2 - x1) + (ry - y1) * (y2 - y1)) / (lineLength * lineLength);
+            const closestX = x1 + t * (x2 - x1);
+            const closestY = y1 + t * (y2 - y1);
+            
+            const distance = Math.sqrt(Math.pow(closestX - rx, 2) + Math.pow(closestY - ry, 2));
+            
+            // Se a distância for pequena, o refletor está na linha direta
+            return distance < 50;
+        }
+
+        // Atualizar a interface do usuário
+        function updateUI() {
+            // Calcular força do sinal
+            const directPathBlocked = state.hasObstacle && lineIntersectsRectangle(
+                [antennaX, antennaY], 
+                [receiverX, receiverY], 
+                obstacleX, obstacleY, obstacleWidth, obstacleHeight
+            );
+            
+            let signalStrengthValue;
+            if (state.antennaMode === 'mimo') {
+                // Verificar se há caminhos MIMO disponíveis
+                let mimoPaths = 0;
+                reflectors.forEach(reflector => {
+                    const reflectionPoint = calculateReflectionPoint(
+                        [antennaX, antennaY], 
+                        [receiverX, receiverY], 
+                        reflector
+                    );
+                    
+                    const path1Blocked = state.hasObstacle && lineIntersectsRectangle(
+                        [antennaX, antennaY], 
+                        reflectionPoint, 
+                        obstacleX, obstacleY, obstacleWidth, obstacleHeight
+                    );
+                    
+                    const path2Blocked = state.hasObstacle && lineIntersectsRectangle(
+                        reflectionPoint,
+                        [receiverX, receiverY], 
+                        obstacleX, obstacleY, obstacleWidth, obstacleHeight
+                    );
+                    
+                    const isUsefulReflector = !isReflectorInDirectPath(reflector, [antennaX, antennaY], [receiverX, receiverY]);
+                    
+                    if (!path1Blocked && !path2Blocked && isUsefulReflector) {
+                        mimoPaths++;
+                    }
+                });
+                
+                signalStrengthValue = mimoPaths > 0 ? 0.8 : (directPathBlocked ? 0.3 : 1.0);
+            } else {
+                // Para modo direcional, considerar difração se ativada
+                signalStrengthValue = directPathBlocked ? (state.showDiffraction ? 0.6 : 0.3) : 1.0;
+            }
+            
+            // Atualizar ícone do receptor
+            if (state.isPlaying) {
+                if (state.antennaMode === 'mimo' && signalStrengthValue > 0.7) {
+                    receiverIcon.style.color = '#a78bfa';
+                    receiverIcon.style.textShadow = '0 0 10px #a78bfa';
+                } else if (signalStrengthValue > 0.7) {
+                    receiverIcon.style.color = '#4ade80';
+                    receiverIcon.style.textShadow = '0 0 10px #4ade80';
+                } else if (signalStrengthValue > 0.4) {
+                    receiverIcon.style.color = '#fbbf24';
+                    receiverIcon.style.textShadow = '0 0 10px #fbbf24';
+                } else {
+                    receiverIcon.style.color = '#f87171';
+                    receiverIcon.style.textShadow = '0 0 10px #f87171';
+                }
+            } else {
+                receiverIcon.style.color = '#9ca3af';
+                receiverIcon.style.textShadow = 'none';
+            }
+            
+            // Atualizar indicador de sinal
+            if (!state.isPlaying) {
+                signalDot.style.backgroundColor = '#9ca3af';
+                signalText.textContent = 'Parado';
+            } else if (state.antennaMode === 'mimo' && signalStrengthValue > 0.7) {
+                signalDot.style.backgroundColor = '#a78bfa';
+                signalText.textContent = 'MIMO Ativo';
+            } else if (signalStrengthValue > 0.7) {
+                signalDot.style.backgroundColor = '#4ade80';
+                signalText.textContent = 'Sinal Forte';
+            } else if (signalStrengthValue > 0.4) {
+                signalDot.style.backgroundColor = '#fbbf24';
+                signalText.textContent = 'Sinal Moderado';
+            } else {
+                signalDot.style.backgroundColor = '#f87171';
+                signalText.textContent = 'Sinal Fraco';
+            }
+            
+            // Atualizar texto do modo
+            if (state.antennaMode === 'directional') {
+                modeDescription.textContent = 'Transmissão direcional com linha de visada direta';
+            } else {
+                modeDescription.textContent = 'Múltiplos feixes inteligentes com reflexões';
+            }
+            
+            // Atualizar informações
+            antennaType.textContent = state.antennaMode === 'directional' ? 'Direcional' : 'MIMO Inteligente';
+            angleDisplay.textContent = state.beamAngle + '°';
+            losStatus.textContent = directPathBlocked ? 'Bloqueada' : 'Livre';
+            losStatus.style.color = directPathBlocked ? '#ef4444' : '#22c55e';
+            signalStrength.textContent = Math.round(signalStrengthValue * 100) + '%';
+            signalStrength.style.color = 
+                signalStrengthValue > 0.7 ? '#22c55e' :
+                signalStrengthValue > 0.4 ? '#eab308' : '#ef4444';
+        }
+
+        // Configurar tooltips
+        function setupTooltips() {
+            const elements = document.querySelectorAll('.antenna, .receiver, .obstacle, .reflector');
+            
+            elements.forEach(el => {
+                el.addEventListener('mousemove', (e) => {
+                    let text = '';
+                    if (el.classList.contains('antenna')) {
+                        text = state.antennaMode === 'directional' ? 
+                            'Antena Direcional - Painel com elementos dipolo' : 
+                            'Antena Massive MIMO - Array com múltiplos elementos';
+                    } else if (el.classList.contains('receiver')) {
+                        text = 'Receptor Móvel (Smartphone)';
+                    } else if (el.classList.contains('obstacle')) {
+                        text = 'Obstáculo (Prédio) - Bloqueia o sinal, mas as ondas podem contorná-lo por difração';
+                    } else if (el.classList.contains('reflector')) {
+                        text = 'Superfície Refletora - Usada para criar caminhos alternativos no MIMO';
+                    }
+                    
+                    tooltip.textContent = text;
+                    tooltip.style.opacity = '1';
+                    tooltip.style.left = (e.pageX + 10) + 'px';
+                    tooltip.style.top = (e.pageY + 10) + 'px';
+                });
+                
+                el.addEventListener('mouseleave', () => {
+                    tooltip.style.opacity = '0';
+                });
+            });
+        }
+
+        // Funções auxiliares de geometria
+        function lineIntersectsRectangle(lineStart, lineEnd, rectX, rectY, rectWidth, rectHeight) {
+            const [x1, y1] = lineStart;
+            const [x2, y2] = lineEnd;
+            
+            // Verifica se a linha está completamente fora do retângulo
+            if (Math.max(x1, x2) < rectX || Math.min(x1, x2) > rectX + rectWidth ||
+                Math.max(y1, y2) < rectY || Math.min(y1, y2) > rectY + rectHeight) {
+                return false;
+            }
+            
+            // Verifica se algum ponto da linha está dentro do retângulo
+            if (x1 >= rectX && x1 <= rectX + rectWidth && y1 >= rectY && y1 <= rectY + rectHeight) return true;
+            if (x2 >= rectX && x2 <= rectX + rectWidth && y2 >= rectY && y2 <= rectY + rectHeight) return true;
+            
+            // Verifica interseção com cada lado do retângulo
+            const sides = [
+                [[rectX, rectY], [rectX + rectWidth, rectY]], // Topo
+                [[rectX + rectWidth, rectY], [rectX + rectWidth, rectY + rectHeight]], // Direita
+                [[rectX, rectY + rectHeight], [rectX + rectWidth, rectY + rectHeight]], // Base
+                [[rectX, rectY], [rectX, rectY + rectHeight]] // Esquerda
+            ];
+            
+            for (const [sideStart, sideEnd] of sides) {
+                if (doLinesIntersect([x1, y1], [x2, y2], sideStart, sideEnd)) {
+                    return true;
+                }
+            }
+            
+            return false;
+        }
+
+        function doLinesIntersect(line1Start, line1End, line2Start, line2End) {
+            const [x1, y1] = line1Start;
+            const [x2, y2] = line1End;
+            const [x3, y3] = line2Start;
+            const [x4, y4] = line2End;
+            
+            const denominator = ((y4 - y3) * (x2 - x1)) - ((x4 - x3) * (y2 - y1));
+            if (denominator === 0) return false;
+            
+            const ua = (((x4 - x3) * (y1 - y3)) - ((y4 - y3) * (x1 - x3))) / denominator;
+            const ub = (((x2 - x1) * (y1 - y3)) - ((y2 - y1) * (x1 - x3))) / denominator;
+            
+            return ua >= 0 && ua <= 1 && ub >= 0 && ub <= 1;
+        }
+
+        function calculateReflectionPoint(lineStart, lineEnd, reflector) {
+            const [x1, y1] = lineStart;
+            const [x2, y2] = lineEnd;
+            const { x: rx, y: ry, width: rw, height: rh } = reflector;
+            
+            // Simplificação: retorna o ponto médio do refletor mais próximo
+            return [rx + rw/2, ry + rh/2];
+        }
+
+        // Inicializar a aplicação
+        init();
+    </script>
+</body>
+</html>
